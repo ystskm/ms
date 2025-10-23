@@ -1,0 +1,4 @@
+{"total": {"lines":{"total":120,"covered":108,"skipped":0,"pct":90},"statements":{"total":128,"covered":116,"skipped":0,"pct":90.62},"functions":{"total":38,"covered":36,"skipped":0,"pct":94.73},"branches":{"total":112,"covered":76,"skipped":0,"pct":67.85},"branchesTrue":{"total":0,"covered":0,"skipped":0,"pct":"Unknown"}}
+,"/Users/ystk_skm/git/Owner_ystskm/ms/index.js": {"lines":{"total":60,"covered":54,"skipped":0,"pct":90},"functions":{"total":19,"covered":18,"skipped":0,"pct":94.73},"statements":{"total":64,"covered":58,"skipped":0,"pct":90.62},"branches":{"total":56,"covered":38,"skipped":0,"pct":67.85}}
+,"/Users/ystk_skm/git/Owner_ystskm/ms/index_org.js": {"lines":{"total":60,"covered":54,"skipped":0,"pct":90},"functions":{"total":19,"covered":18,"skipped":0,"pct":94.73},"statements":{"total":64,"covered":58,"skipped":0,"pct":90.62},"branches":{"total":56,"covered":38,"skipped":0,"pct":67.85}}
+}

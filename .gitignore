@@ -1,0 +1,5 @@
+__tests__/inputs
+__tests__/outputs
+dist
+node_modules
+test_result
