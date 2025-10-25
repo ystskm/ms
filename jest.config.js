@@ -6,6 +6,10 @@ module.exports = {
     "/inputs/",
     "/outputs/"
   ],
+  projects: [
+    'jest.config_node.js',
+    'jest.config_browser.js',
+  ],
   reporters: [
     "default",         // Jestの標準出力を保持
     [ "jest-junit", { 
@@ -21,7 +25,7 @@ module.exports = {
   ],
 
   // 常にカバレッジとレポートを生成
-  collectCoverage: false, 
+  collectCoverage: false,
   
   // カバレッジレポートを保存するディレクトリ
   coverageDirectory: "test_results/coverage",

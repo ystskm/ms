@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="2" failures="0" errors="0" time="1.508">
-  <testsuite name="CRUD Operations" errors="0" failures="0" skipped="0" timestamp="2025-10-23T02:53:20" time="1.349" tests="1">
-    <testcase classname="CRUD Operations › Object Condition Test 1. Basic API Test" name="CRUD Operations › Object Condition Test 1. Basic API Test" time="1.105">
+<testsuites name="jest tests" tests="2" failures="0" errors="0" time="1.682">
+  <testsuite name="CRUD Operations" errors="0" failures="0" skipped="0" timestamp="2025-10-25T15:20:08" time="1.326" tests="1">
+    <testcase classname="CRUD Operations › Object Condition Test 1. Basic API Test" name="CRUD Operations › Object Condition Test 1. Basic API Test" time="1.151">
     </testcase>
   </testsuite>
-  <testsuite name="CRUD Operations" errors="0" failures="0" skipped="0" timestamp="2025-10-23T02:53:20" time="1.378" tests="1">
-    <testcase classname="CRUD Operations › Object Condition Test 1. Basic API Test" name="CRUD Operations › Object Condition Test 1. Basic API Test" time="1.133">
+  <testsuite name="CRUD Operations" errors="0" failures="0" skipped="0" timestamp="2025-10-25T15:20:08" time="1.301" tests="1">
+    <testcase classname="CRUD Operations › Object Condition Test 1. Basic API Test" name="CRUD Operations › Object Condition Test 1. Basic API Test" time="0.012">
     </testcase>
   </testsuite>
 </testsuites>

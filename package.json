@@ -2,22 +2,43 @@
   "name": "@synquery/ms",
   "version": "1.0.0",
   "description": "minify and code splitting for JavaScript",
-  "main": "index.js",
+  "_main_": "index.js",
   "scripts": {
     "jest": "npx jest --clearCache && npx jest",
-    "jest-h": "npx jest --clearCache && npx jest --detectOpenHandles",
-    "jest-c": "npx jest --clearCache && npx jest --coverage"
+    "jest-n": "npx jest --clearCache && npx jest --selectProjects node",
+    "jest-nc": "npx jest --clearCache && npx jest --selectProjects node --coverage",
+    "parcel": "npx parcel src/index.html --no-cache --no-hmr",
+    "parcel-hmr": "npx parcel src/index.html --no-cache",
+    "build": "node ./build.js",
+    "st": "st -nc ./dist/index.html"
+  },
+  "targets": {
+    "default": {
+      "source": "src/index.html",
+      "distDir": "./dist"
+    }
   },
   "keywords": [],
   "author": "Synquery Team<support@synquery.com>",
   "license": "ISC",
   "devDependencies": {
+    "@parcel/optimizer-data-url": "^2.15.4",
+    "@parcel/transformer-inline-string": "^2.15.4",
+    "@parcel/transformer-sass": "^2.15.4",
     "jest": "^30.2.0",
-    "jest-junit": "^16.0.0"
+    "jest-environment-jsdom": "^30.2.0",
+    "jest-junit": "^16.0.0",
+    "os-browserify": "^0.3.0",
+    "parcel": "^2.15.4",
+    "sass": "^1.93.2",
+    "st": "^3.0.3",
+    "yaml-js": "^0.3.1"
   },
   "dependencies": {
+    "@synquery/outlog": "git+https://github.com/ystskm/OutLog.git",
     "acorn": "^8.15.0",
     "recast": "^0.23.11",
     "terser": "^5.44.0"
-  }
+  },
+  "repository": "git@github.com:ystskm/ms.git"
 }

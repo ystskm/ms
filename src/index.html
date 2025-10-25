@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ブラウザ版 Minify & Split (ms)</title>
+    <!-- Tailwind CSS (Aesthetics) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Use Inter font for a clean look */
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+
+</head>
+<body class="bg-gray-50 min-h-screen p-4 sm:p-8">
+
+    <div id="app" class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-extrabold text-indigo-700 mb-6 border-b pb-2">
+            ブラウザ版 Minify & Split (ms)
+        </h1>
+        <p class="text-sm text-gray-600 mb-6">
+            以下のコードは、Node.jsのファイル操作やモジュールシステムを除去し、`Terser`, `Acorn`, `Recast` のブラウザ版ライブラリをCDN経由で利用するように調整されています。
+        </p>
+
+        <!-- Configuration and Action -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-6 border border-gray-100">
+            <div class="flex flex-col sm:flex-row justify-between items-center sm:space-x-4 space-y-4 sm:space-y-0">
+                <div class="flex-grow w-full sm:w-auto">
+                    <label for="maxLenInput" class="block text-sm font-medium text-gray-700">1行あたりの最大文字数 (Max Length)</label>
+                    <input type="number" id="maxLenInput" value="1000" min="10" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                </div>
+                <button id="processButton" onclick="processCode()" 
+                        class="w-full sm:w-48 bg-indigo-600 text-white py-2 px-4 rounded-lg font-semibold hover:bg-indigo-700 transition duration-150 shadow-md transform hover:scale-[1.02]">
+                    実行 (Minify & Split)
+                </button>
+            </div>
+        </div>
+
+        <!-- Input and Output Areas -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Input Area -->
+            <div>
+                <label for="inputCode" class="block text-lg font-semibold text-gray-800 mb-2">入力コード (Input Code)</label>
+                <textarea id="inputCode" rows="15" class="w-full p-3 border border-gray-300 rounded-lg shadow-inner focus:ring-indigo-500 focus:border-indigo-500 font-mono text-sm" placeholder="ここにJavaScriptコードを貼り付けてください..."></textarea>
+            </div>
+            
+            <!-- Output Area -->
+            <div>
+                <label for="outputCode" class="block text-lg font-semibold text-gray-800 mb-2">出力コード (Minified & Split)</label>
+                <textarea id="outputCode" rows="15" readonly class="w-full p-3 border border-gray-300 rounded-lg shadow-inner bg-gray-100 font-mono text-sm resize-none" placeholder="結果がここに表示されます..."></textarea>
+                
+                <div class="mt-3 flex justify-between items-center">
+                    <p id="statusMessage" class="text-sm text-gray-600"></p>
+                    <button id="copyButton" onclick="copyToClipboard()" disabled
+                            class="bg-gray-200 text-gray-700 py-1 px-3 rounded-lg text-sm hover:bg-gray-300 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed">
+                        結果をコピー
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <script>
+        
+        // --- UI操作関数 ---
+        const inputCode = document.getElementById('inputCode');
+        const outputCode = document.getElementById('outputCode');
+        const maxLenInput = document.getElementById('maxLenInput');
+        const statusMessage = document.getElementById('statusMessage');
+        const processButton = document.getElementById('processButton');
+        const copyButton = document.getElementById('copyButton');
+        
+        async function processCode() {
+            const rawCode = inputCode.value.trim();
+            const maxLen = parseInt(maxLenInput.value);
+
+            if (!rawCode) {
+                statusMessage.textContent = 'エラー: 入力コードが空です。';
+                statusMessage.classList.replace('text-green-600', 'text-red-600');
+                outputCode.value = '';
+                copyButton.disabled = true;
+                return;
+            }
+
+            // UIを処理中に更新
+            processButton.disabled = true;
+            processButton.textContent = '処理中...';
+            statusMessage.textContent = '難読化と分割を実行中...';
+            statusMessage.classList.replace('text-red-600', 'text-gray-600');
+            outputCode.value = '';
+
+            try {
+                const result = await ms(rawCode, { maxLen: maxLen });
+                
+                outputCode.value = result;
+                statusMessage.textContent = `成功: ${result.split('\n').length}行に分割されました。`;
+                statusMessage.classList.replace('text-gray-600', 'text-green-600');
+                copyButton.disabled = false;
+
+            } catch (e) {
+                console.error("処理エラー:", e);
+                const errorMessage = e instanceof Error ? e.message : String(e);
+                outputCode.value = `エラーが発生しました:\n${errorMessage}`;
+                statusMessage.textContent = `失敗: ${errorMessage}`;
+                statusMessage.classList.replace('text-gray-600', 'text-red-600');
+                copyButton.disabled = true;
+            } finally {
+                processButton.disabled = false;
+                processButton.textContent = '実行 (Minify & Split)';
+            }
+        }
+        
+        function copyToClipboard() {
+            outputCode.select();
+            // document.execCommand('copy')を使用 (iframe環境のため)
+            try {
+                const successful = document.execCommand('copy');
+                statusMessage.textContent = successful ? 'コピーしました！' : 'コピーに失敗しました。';
+                statusMessage.classList.replace('text-red-600', 'text-green-600');
+            } catch (err) {
+                statusMessage.textContent = 'コピーエラー: ブラウザが対応していません。';
+                statusMessage.classList.replace('text-green-600', 'text-red-600');
+            }
+        }
+
+        // 初期サンプルコードを設定
+        inputCode.value = `(function() {
+    'use strict';
+    
+    // This is a sample function with comments and long lines.
+    function calculateMegaSum(a, b, c) {
+        let result = 0;
+        
+        // Loop multiple times to create a long line of code
+        for (let i = 0; i < 1000; i++) {
+            result += (a * b) / c + Math.sin(i) * Math.random(); 
+        }
+
+        // A very long line designed to be split
+        const veryLongString = "This is a very long string that will be minified and hopefully split into multiple lines according to the specified max length. It is intended to test the line splitting logic which relies on Acorn and Recast after the initial Terser minification step.";
+
+        console.log(veryLongString);
+        return result;
+    }
+
+    window.megaSum = calculateMegaSum(10, 20, 3);
+})();`;
+
+    </script>
+    <script type="module" src="./index.js"></script>
+</body>
+</html>

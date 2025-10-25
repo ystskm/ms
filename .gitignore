@@ -1,5 +1,6 @@
 __tests__/inputs
 __tests__/outputs
-dist
+dist/index.html
+dist/ms.31b563d9.*
 node_modules
 test_result
