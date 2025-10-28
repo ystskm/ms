@@ -32,7 +32,7 @@ const acorn = require('acorn');
      * @param {number} [options.maxLen=1000] - 1行あたりの最大文字数。この長さを超える場合に改行を試みます。
      * @param {string} [options.timestamp] - 出力コードの先頭に付加するタイムスタンプコメント。
      * @param {string} [options.outputOriginDirectory] - 処理前のオリジナルコードを保存するディレクトリパス。
-     * @param {string} [options.outputMinifyPath] - ミニファイおよび改行処理後のコードを保存するファイルパス。
+     * @param {string|string[]} [options.outputMinifyPath] - ミニファイおよび改行処理後のコードを保存するファイルパス。
      * @param {object} [options.ast] - Acornパーサーに渡すオプション。
      * @returns {Promise<string>} - ミニファイおよび改行処理後のコード文字列。
      * @throws {string} - 入力形式が不正な場合やミニファイに失敗した場合。
@@ -244,8 +244,9 @@ const acorn = require('acorn');
             };
 
             // ミニファイ後のファイルを書き込み
+            // (2025.10.29 sakamoto) 配列を許容
             if(opts.outputMinifyPath) {
-                writeFileSync(opts.outputMinifyPath, resultCode);
+                [ ].concat(opts.outputMinifyPath).forEach(fp=>writeFileSync(fp, resultCode));
             }
 
             // オリジナルコードを書き込み (オプション)

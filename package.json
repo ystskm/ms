@@ -1,6 +1,6 @@
 {
   "name": "@synquery/ms",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "minify and code splitting for JavaScript",
   "_main_": "index.js",
   "scripts": {
