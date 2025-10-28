@@ -2,6 +2,7 @@
 .parcel-*
 __tests__/inputs
 __tests__/outputs
+__tests__/sample/input-*.js
 dist/index.html
 dist/ms.0*.*
 dist/ms.1*.*

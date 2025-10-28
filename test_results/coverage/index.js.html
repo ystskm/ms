@@ -23,30 +23,30 @@
         <div class='clearfix'>
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.5% </span>
+                <span class="strong">94.62% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>86/91</span>
+                <span class='fraction'>88/93</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">76.38% </span>
+                <span class="strong">75.67% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>55/72</span>
+                <span class='fraction'>56/74</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">100% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>21/21</span>
+                <span class='fraction'>22/22</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
-                <span class="strong">94.11% </span>
+                <span class="strong">94.18% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>80/85</span>
+                <span class='fraction'>81/86</span>
             </div>
         
             
@@ -347,7 +347,10 @@
 <a name='L282'></a><a href='#L282'>282</a>
 <a name='L283'></a><a href='#L283'>283</a>
 <a name='L284'></a><a href='#L284'>284</a>
-<a name='L285'></a><a href='#L285'>285</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L285'></a><a href='#L285'>285</a>
+<a name='L286'></a><a href='#L286'>286</a>
+<a name='L287'></a><a href='#L287'>287</a>
+<a name='L288'></a><a href='#L288'>288</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -369,6 +372,7 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -587,9 +591,11 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">5x</span>
 <span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -646,13 +652,14 @@ const acorn = require('acorn');
 /**
  * モジュールをエクスポートするための即時関数ラッパー。
  * Node.js環境でのエクスポートを処理します。
- * @param {function} mx - メインの処理関数（ミニファイ＆スプリット）。
+ * @param {function} api - メインの処理関数（ミニファイ＆スプリット）。
  */
-(mx=&gt;{
+((api, g)=&gt;{
   <span class="missing-if-branch" title="else path not taken" >E</span>if(typeof module != 'undefined' &amp;&amp; module.exports) {
     // Node.js環境でエクスポート
-    module.exports = mx;
+    module.exports = api;
   }
+  g.ms = api;
 })((()=&gt;{
     /**
      * ソースコードをミニファイし、指定された最大行長で分割（改行挿入）します。
@@ -665,7 +672,7 @@ const acorn = require('acorn');
      * @param {number} [options.maxLen=1000] - 1行あたりの最大文字数。この長さを超える場合に改行を試みます。
      * @param {string} [options.timestamp] - 出力コードの先頭に付加するタイムスタンプコメント。
      * @param {string} [options.outputOriginDirectory] - 処理前のオリジナルコードを保存するディレクトリパス。
-     * @param {string} [options.outputMinifyPath] - ミニファイおよび改行処理後のコードを保存するファイルパス。
+     * @param {string|string[]} [options.outputMinifyPath] - ミニファイおよび改行処理後のコードを保存するファイルパス。
      * @param {object} [options.ast] - Acornパーサーに渡すオプション。
      * @returns {Promise&lt;string&gt;} - ミニファイおよび改行処理後のコード文字列。
      * @throws {string} - 入力形式が不正な場合やミニファイに失敗した場合。
@@ -696,7 +703,7 @@ const acorn = require('acorn');
         /**
          * Terser (難読化) オプション。
          */
-        const min_opts = Object.assign({
+        const min_opts = opts.minify === false ? <span class="branch-0 cbranch-no" title="branch not covered" >false:</span> Object.assign({
             compress: {
             // 問題を誘発しやすいオプションを無効化
             unsafe: false,
@@ -710,7 +717,7 @@ const acorn = require('acorn');
             // その他のオプション...
         }, opts.minify);
 &nbsp;
-        return Promise.resolve().then(()=&gt;{
+        return Promise.resolve().then(async ()=&gt;{
             // (1) 難読化処理 (Terser)
             const inputs = { };
             
@@ -868,6 +875,7 @@ const acorn = require('acorn');
                             resultCode += resultLine;
                         }
                 }
+                // &lt;-- switch(maxLen) { ... } &lt;--
             }
 &nbsp;
             // 3. 出力の作成とファイル書き込み
@@ -877,8 +885,9 @@ const acorn = require('acorn');
             };
 &nbsp;
             // ミニファイ後のファイルを書き込み
+            // (2025.10.29 sakamoto) 配列を許容
             if(opts.outputMinifyPath) {
-                writeFileSync(opts.outputMinifyPath, resultCode);
+                [ ].concat(opts.outputMinifyPath).forEach(fp=&gt;writeFileSync(fp, resultCode));
             }
 &nbsp;
             // オリジナルコードを書き込み (オプション)
@@ -914,7 +923,7 @@ const acorn = require('acorn');
     function isArray(x) {
         return Array.isArray(x);
     }
-})());
+})(), this);
 &nbsp;</pre></td></tr></table></pre>
 
                 <div class='push'></div><!-- for sticky footer -->
@@ -922,7 +931,7 @@ const acorn = require('acorn');
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
-                at 2025-10-28T13:20:19.755Z
+                at 2025-10-28T15:42:33.744Z
             </div>
         <script src="prettify.js"></script>
         <script>
