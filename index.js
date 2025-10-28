@@ -13,13 +13,14 @@ const acorn = require('acorn');
 /**
  * モジュールをエクスポートするための即時関数ラッパー。
  * Node.js環境でのエクスポートを処理します。
- * @param {function} mx - メインの処理関数（ミニファイ＆スプリット）。
+ * @param {function} api - メインの処理関数（ミニファイ＆スプリット）。
  */
-(mx=>{
+((api, g)=>{
   if(typeof module != 'undefined' && module.exports) {
     // Node.js環境でエクスポート
-    module.exports = mx;
+    module.exports = api;
   }
+  g.ms = api;
 })((()=>{
     /**
      * ソースコードをミニファイし、指定された最大行長で分割（改行挿入）します。
@@ -63,7 +64,7 @@ const acorn = require('acorn');
         /**
          * Terser (難読化) オプション。
          */
-        const min_opts = Object.assign({
+        const min_opts = opts.minify === false ? false: Object.assign({
             compress: {
             // 問題を誘発しやすいオプションを無効化
             unsafe: false,
@@ -77,7 +78,7 @@ const acorn = require('acorn');
             // その他のオプション...
         }, opts.minify);
 
-        return Promise.resolve().then(()=>{
+        return Promise.resolve().then(async ()=>{
             // (1) 難読化処理 (Terser)
             const inputs = { };
             
@@ -235,6 +236,7 @@ const acorn = require('acorn');
                             resultCode += resultLine;
                         }
                 }
+                // <-- switch(maxLen) { ... } <--
             }
 
             // 3. 出力の作成とファイル書き込み
@@ -282,4 +284,4 @@ const acorn = require('acorn');
     function isArray(x) {
         return Array.isArray(x);
     }
-})());
+})(), this);

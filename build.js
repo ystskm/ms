@@ -3,7 +3,7 @@ const { EOL } = require('os');
 const packagejson = require('./package.json');
 const ms = require('./index');
 const optimizeId = "31b563d9";
-const minifiedId = "1656e6b6";
+const minifiedId = "1c7ce904";
 const packingContents = [ optimizeId, minifiedId ].map(id=>id && readFileSync(`./dist/ms.${id}.js`).toString() || '');
 // !! important !! minifier 自体を他のモジュールと packing すると、動作不具合につながる。
 Promise.all([ packingContents[0], ms(packingContents[1], { minify: false }) ]).then(rv=>{
