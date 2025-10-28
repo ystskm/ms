@@ -1,6 +1,11 @@
 __tests__/inputs
 __tests__/outputs
 dist/index.html
-dist/ms.31b563d9.*
+dist/ms.0*.*
+dist/ms.1*.*
+dist/ms.2*.*
+dist/ms.3*.*
+dist/ms.4*.*
+dist/ms.5*.*
 node_modules
 test_result

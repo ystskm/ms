@@ -1,6 +1,6 @@
 {
   "name": "@synquery/ms",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "minify and code splitting for JavaScript",
   "_main_": "index.js",
   "scripts": {
@@ -9,8 +9,9 @@
     "jest-nc": "npx jest --clearCache && npx jest --selectProjects node --coverage",
     "parcel": "npx parcel src/index.html --no-cache --no-hmr",
     "parcel-hmr": "npx parcel src/index.html --no-cache",
-    "build": "node ./build.js",
-    "st": "st -nc ./dist/index.html"
+    "build": "npx parcel build; node ./build.js",
+    "build-uglify": "uglifyjs --self -c -m -o ./src/uglifyjs-v3.bundle.js",
+    "st": "st -nc -d ./dist"
   },
   "targets": {
     "default": {
@@ -38,7 +39,8 @@
     "@synquery/outlog": "git+https://github.com/ystskm/OutLog.git",
     "acorn": "^8.15.0",
     "recast": "^0.23.11",
-    "terser": "^5.44.0"
+    "terser": "^5.44.0",
+    "uglify-js": "^3.19.3"
   },
   "repository": "git@github.com:ystskm/ms.git"
 }

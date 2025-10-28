@@ -1,11 +1,13 @@
-const { readFileSync, writeFileSync, write } = require('fs');
+const { readFileSync, writeFileSync } = require('fs');
+const { EOL } = require('os');
 const packagejson = require('./package.json');
 const ms = require('./index');
-const parcelFilepath = "./dist/ms.31b563d9.js";
-const parcelContents = readFileSync(parcelFilepath).toString();
-ms(parcelContents, {
-  outputMinifyPath: "./dist/ms.min.js"
-}).then(rv=>{
-  writeFileSync("./dist/ms.js", parcelContents);
-  writeFileSync(`./dist/ms-v${packagejson.version}.min.js`, rv);
+const optimizeId = "31b563d9";
+const minifiedId = "1656e6b6";
+const packingContents = [ optimizeId, minifiedId ].map(id=>id && readFileSync(`./dist/ms.${id}.js`).toString() || '');
+// !! important !! minifier 自体を他のモジュールと packing すると、動作不具合につながる。
+Promise.all([ packingContents[0], ms(packingContents[1], { minify: false }) ]).then(rv=>{
+  writeFileSync("./dist/ms.js", rv[0]);
+  writeFileSync(`./dist/ms.min.js`, rv[1]);
+  writeFileSync(`./dist/ms-v${packagejson.version}.min.js`, rv[1]);
 });

@@ -209,7 +209,9 @@
   }
 })({"a0t4e":[function(require,module,exports,__globalThis) {
 var _os = require("os"); // オペレーティングシステム関連の情報やメソッドを提供する `os` モジュールをインポート
-var _terser = require("terser"); // JavaScriptの圧縮・最適化ライブラリ `terser` をインポート
+var _terser = require("terser"); // => parcel でのバンドルでは、i++ => 0++ となるバグが発生するため、ブラウザで利用不可
+// import * as UglifyJS from "uglify-js" // => parcel でのバンドルはうまくできないので、UgilfyJS index.html で読み込む
+// import * as UglifyJS from "./uglify-es.js" // => parcel でのバンドルはうまくできないので、UgilfyJS index.html で読み込む
 var _recast = require("recast"); // JavaScriptの抽象構文木 (AST) を操作・再構築するライブラリ `recast` をインポート
 var _acorn = require("acorn"); // JavaScriptのパーサライブラリ `acorn` をインポート
 var _indexBrowserJs = require("../index_browser.js"); // 相対パスにあるカスタムモジュール (おそらくマイクロサービス関連) をインポート
@@ -228,17 +230,17 @@ var _outlog = require("@synquery/outlog"); // ロギングライブラリ `outlo
     const imports = {
         os: _os,
         ms: _indexBrowserJs,
-        Terser: _terser,
         recast: _recast,
-        acorn: _acorn
+        acorn: _acorn,
+        Terser: _terser
     };
     // 公開するモジュール名が既にグローバルスコープに存在するかチェック
     [
         'os',
         'ms',
-        'Terser',
         'recast',
-        'acorn'
+        'acorn',
+        'Terser'
     ].forEach((k)=>{
         // 既存のグローバル変数 g[k] が null でない場合に警告を出力
         if (g[k] != null) out.w(`namespace "${k}" will overwritten from/to`, g[k], imports[k]);
@@ -54735,21 +54737,11 @@ function findChildReprints(newPath, oldPath, reprints) {
 
 },{"34a6cbe96e83d35a":"iC1Dx","4fdf94879569b6cb":"ks8CW","62b74edfb82c9d11":"kQ3js","d3e13811331dcd2c":"lPAvF","5d55a8314307d431":"8sIz0","f947cdd41157c84e":"eHDqo"}],"4jGDU":[function(require,module,exports,__globalThis) {
 // --- ユーティリティ関数 ---
-/**
- * 値の型をチェックします。
- */ function is(ty, x) {
-    return (x === null ? 'null' : x == null ? 'undefined' : isArray(x) ? 'array' : typeof x) == ty;
-}
-/**
- * 値が配列であるかをチェックします。
- */ function isArray(x) {
-    return Array.isArray(x);
-}
 // 元のコードにあった removeSpace 関数を定義
 const removeSpace = (s)=>{
     return s.replace(/([\{\}\[\]\(\)"'`])\s([\{\}\[\]\(\)"'`])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// カンマ/セミコロンと続く文字の間のスペースを除去
-    .replace(/([,;])\s([\{\}\[\]\(\)\w_!"'`\+\-])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 予約語とカンマ/セミコロンの間のスペースを除去
-    .replace(/([\{\}\[\]\(\)\w_"'`])\s([,;])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 括弧とそれに続く文字の間のスペースを除去
+    .replace(/([,;:=|]{1,3})\s([\{\}\[\]\(\)\w\$_!"'`\+\-])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 予約語とカンマ/セミコロンの間のスペースを除去
+    .replace(/([\{\}\[\]\(\)\w_\$"'`])\s([,;:=|]{1,3})/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 括弧とそれに続く文字の間のスペースを除去
     .replace(/([\{\}\[\]\(\)])\s([\w_!"'\+\-`])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 文字と括弧の間のスペースを除去
     .replace(/([\w_"'`])\s([\{\}\[\]\(\)])/g, (a0, a1, a2)=>a1 == a2 ? a0 : `${a1}${a2}`)// 演算子と前後の文字の間のスペースを除去 (1〜3文字の演算子)
     .replace(/([\{\}\[\]\(\)\w_"'`])\s([\?!=:|\+\-\*\/<>&]{1,3})\s?([\{\}\[\]\(\)\w_!"'\+\-`])/g, (a0, a1, a2, a3)=>a1.at(-1) == a2.at(0) || a2.at(-1) == a3.at(0) ? a0 : `${a1}${a2}${a3}`).replace(/([\{\}\[\]\(\)\w_"'`])\s?([\?!=:|\+\-\*\/<>&]{1,3})\s([\{\}\[\]\(\)\w_!"'\+\-`])/g, (a0, a1, a2, a3)=>a1.at(-1) == a2.at(0) || a2.at(-1) == a3.at(0) ? a0 : `${a1}${a2}${a3}`);
@@ -54760,31 +54752,50 @@ const removeSpace = (s)=>{
  * @param {string} rawCode - 処理対象の生のコード文字列。
  * @param {object} options - オプション設定。
  * @returns {Promise<string>} - 処理後のコード文字列。
- */ module.exports = async function(rawCode, options) {
-    // escodegen から recast に戻す
-    if (typeof Terser === 'undefined' || typeof acorn === 'undefined' || typeof recast === 'undefined') throw new Error("\u5FC5\u8981\u306A\u30E9\u30A4\u30D6\u30E9\u30EA(Terser/Acorn/Recast)\u304C\u30ED\u30FC\u30C9\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002Recast\u306E\u30ED\u30FC\u30C9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
-    const EOL = '\n'; // os.EOLの代替
+ */ module.exports = mx;
+this.ms = mx;
+async function mx(rawCode, options) {
+    // ライブラリチェック
+    if (typeof UglifyJS == 'undefined' && typeof Terser == 'undefined' || typeof acorn === 'undefined' || typeof recast === 'undefined') throw new Error("\u5FC5\u8981\u306A\u30E9\u30A4\u30D6\u30E9\u30EA(Terser or UglifyJS/Acorn/Recast)\u304C\u30ED\u30FC\u30C9\u3055\u308C\u3066\u3044\u307E\u305B\u3093\u3002Recast\u306E\u30ED\u30FC\u30C9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044\u3002");
+    const EOL = os.EOL || "\n"; // os.EOLの代替
+    const terserWork = typeof UglifyJS == 'undefined';
+    const minifier = terserWork ? Terser : UglifyJS;
     const opts = Object.assign({
+        minifier,
         maxLen: 1000,
-        timestamp: `// (${new Date().toUTCString()}) MINIFIED BY @synquery/ms (Browser Version)`
+        timestamp: `// (${new Date().toUTCString()}) MINIFIED BY @synquery/ms (Browser Version, minifier=${terserWork ? 'Terser' : 'UglifyJS'})`
     }, options);
-    const opts_ast = Object.assign({
+    const ast_opts = Object.assign({
         ecmaVersion: 'latest',
         allowHashBang: true,
         sourceType: 'script',
         loc: true,
         range: true
     }, opts.ast);
+    const min_opts = opts.minify === false ? false : Object.assign({
+        compress: {
+            // 問題を誘発しやすいオプションを無効化
+            unsafe: false,
+            sequences: false,
+            // 安全な設定（例：console.* の削除は残す）
+            drop_console: false,
+            drop_debugger: true
+        },
+        // 変数名短縮は通常通り実行
+        mangle: true
+    }, opts.minify);
     return Promise.resolve().then(async ()=>{
         // (1) 難読化処理 (Terser)
         const inputs = {
             'input.js': rawCode
         };
-        // Terserによるミニファイを実行
-        const result = await Terser.minify(inputs);
+        // Terser によるミニファイを実行
+        const result = min_opts === false ? {
+            code: Object.values(inputs).join(`;${EOL}`)
+        } : await minifier.minify(inputs, min_opts);
         const minifiedCode = (result || {}).code;
         if (!minifiedCode) {
-            // Terserの結果にエラーがあれば、それをスロー
+            // Terser の結果にエラーがあれば、それをスロー
             if (result.error) throw result.error;
             throw new Error("Minification failed: No code generated.");
         }
@@ -54794,12 +54805,12 @@ const removeSpace = (s)=>{
     }).then(({ minifiedCode })=>{
         // (2) 1000 文字ごとを目安に改行を入れる処理 (Recast/Acorn)
         const maxLen = parseInt(opts.maxLen);
-        let resultLine = '', resultCode = '';
+        let processCode = '', resultLine = '', resultCode = '';
         if (isNaN(maxLen) || maxLen <= 0) // maxLen が無効な場合、改行処理なしでミニファイコードをそのまま使用
         resultCode = minifiedCode;
         else {
             // 1. acornを使ってTerserの出力コードをASTに解析
-            const ast = acorn.parse(minifiedCode, opts_ast);
+            const ast = acorn.parse(minifiedCode, ast_opts);
             // 2. recast.print()でASTからコードを再生成し、行長を制限しながら書き出し
             const recastCode = recast.print(ast, {
                 printWidth: 1000,
@@ -54809,10 +54820,75 @@ const removeSpace = (s)=>{
                 objectCurlySpacing: false,
                 arrowParensAlways: false
             }).code;
+            // recast 後の AST で、リテラルの場所を把握する。
+            const recastedAst = acorn.parse(recastCode, ast_opts);
+            const lits = [];
+            recast.visit(recastedAst, {
+                /**
+             * 特定のノードタイプに遭遇したときに呼び出されるメソッド
+             * メソッド名は 'visit' + ノードタイプ名
+             * @param {NodePath} path - 現在のノードと、その親・兄弟に関する情報を持つオブジェクト
+             * @returns {any} - 戻り値によって、処理が変わる
+             */ visitLiteral (path) {
+                    const node = path.node;
+                    if (typeof node.value == 'string' || node.regex != null) lits.push({
+                        start: node.start,
+                        end: node.end
+                    });
+                    // ★ 戻り値:
+                    // * `false` または何も返さない: 子ノードの走査を継続（デフォルト）
+                    // * `true`: 現在のノードの子ノードの走査をスキップ
+                    // * `ノードオブジェクト`: 現在のノードを新しいノードに置き換える
+                    // * `null`: 現在のノードを削除する (配列の場合)
+                    return false;
+                },
+                /**
+             * 特定のノードタイプに遭遇したときに呼び出されるメソッド
+             * メソッド名は 'visit' + ノードタイプ名
+             * @param {NodePath} path - 現在のノードと、その親・兄弟に関する情報を持つオブジェクト
+             * @returns {any} - 戻り値によって、処理が変わる
+             */ visitTemplateLiteral (path) {
+                    const node = path.node;
+                    lits.push({
+                        start: node.start,
+                        end: node.end
+                    });
+                    // ★ 戻り値:
+                    // * `false` または何も返さない: 子ノードの走査を継続（デフォルト）
+                    // * `true`: 現在のノードの子ノードの走査をスキップ
+                    // * `ノードオブジェクト`: 現在のノードを新しいノードに置き換える
+                    // * `null`: 現在のノードを削除する (配列の場合)
+                    return false;
+                }
+            });
             // maxLen に合わせて改行入りで再構成
             recastCode.split(EOL).forEach((t)=>{
+                let start = processCode.length;
+                processCode += t + EOL;
+                const end = processCode.length;
+                while(lits.length && lits[0].end < start)// 既に消化済みのエリアは情報を削除
+                lits.shift();
+                let removedCode, lit;
+                if (lits.length == 0 || end <= lits[0].start) // リテラルを含まないコード => 単純にスペース除去
+                removedCode = removeSpace(t);
+                else {
+                    // リテラルを含むコード => リテラルノード部以外のスペース除去
+                    removedCode = '';
+                    for(let i = 0; i < lits.length || start < end; i++){
+                        lit = lits[i];
+                        if (lit && lit.start < end) {
+                            // リテラルを含むコード
+                            // スタートまでは除ける + リテラルの End まで書き、ここを次のスタートにする。
+                            removedCode += removeSpace(processCode.slice(start, lit.start)).trim();
+                            removedCode += processCode.slice(lit.start, start = Math.min(lit.end, end));
+                        } else // 余っている文字
+                        removedCode += processCode.slice(start, start = end);
+                    }
+                }
+                // console.log(lits[0], `${t} => ${removedCode.trim()}`, start, end);
                 // 既に文字が入っている場合、末尾がアルファベットなら予約語の可能性があるためスペースを入れる
-                resultLine += (/[a-z]$/.test(resultLine) ? ' ' : '') + removeSpace(t.trim());
+                // リテラルのスペースを削除してしまわないように、スペースを残す。
+                resultLine += (/[a-z]$/.test(resultLine) ? ' ' : '') + removedCode.trim();
                 // 行長が最大長を超えたら強制的に改行
                 if (resultLine.length > opts.maxLen) {
                     resultCode += resultLine + EOL;
@@ -54826,7 +54902,17 @@ const removeSpace = (s)=>{
         const prefix = opts.timestamp ? opts.timestamp + EOL : '';
         return `${prefix}${resultCode.trim()}`; // 末尾の不要な改行をトリム
     });
-};
+}
+/**
+ * 値の型をチェックします。
+ */ function is(ty, x) {
+    return (x === null ? 'null' : x == null ? 'undefined' : isArray(x) ? 'array' : typeof x) == ty;
+}
+/**
+ * 値が配列であるかをチェックします。
+ */ function isArray(x) {
+    return Array.isArray(x);
+}
 
 },{}],"uBF9Z":[function(require,module,exports,__globalThis) {
 /**

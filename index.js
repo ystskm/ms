@@ -52,13 +52,30 @@ const acorn = require('acorn');
         /**
          * Acorn (AST解析) オプション。
          */
-        const opts_ast = Object.assign({
-            ecmaVersion: 'latest', // 使用するJavaScriptのバージョンを指定
-            allowHashBang: true, // Node.jsのShebang (#!) を許可
-            sourceType: 'script', // 'script' (標準JS) または 'module' (ESモジュール)
-            loc: true, // 位置情報を生成
-            range: true, // start/end 情報を生成
+        const ast_opts = Object.assign({
+            ecmaVersion: 'latest', 
+            allowHashBang: true, 
+            sourceType: 'script', 
+            loc: true, 
+            range: true, 
         }, opts.ast);
+
+        /**
+         * Terser (難読化) オプション。
+         */
+        const min_opts = Object.assign({
+            compress: {
+            // 問題を誘発しやすいオプションを無効化
+            unsafe: false,
+            sequences: false, // 複雑なカンマ演算子の最適化を無効に
+            // 安全な設定（例：console.* の削除は残す）
+            drop_console: false,
+            drop_debugger: true,
+            },
+            // 変数名短縮は通常通り実行
+            mangle: true, 
+            // その他のオプション...
+        }, opts.minify);
 
         return Promise.resolve().then(()=>{
             // (1) 難読化処理 (Terser)
@@ -79,7 +96,7 @@ const acorn = require('acorn');
             }
 
             // Terserによるミニファイを実行
-            return terser.minify(inputs).then(result => {
+            return terser.minify(inputs, min_opts).then(result => {
                 const minifiedCode = (result || { }).code;
                 if(!minifiedCode) {
                     throw "Minification failed: No code generated.";
@@ -90,14 +107,13 @@ const acorn = require('acorn');
         }).then(({ inputs, minifiedCode })=>{
             // (2) 1000 文字ごとを目安に改行を入れる処理 (Recast/Acorn)
             const maxLen = parseInt(opts.maxLen);
-            let resultLine = '', resultCode = '';
-
+            let processCode = '', resultLine = '', resultCode = '';
             if(isNaN(maxLen)) {
                 // maxLen が無効な場合、改行処理なしでミニファイコードをそのまま使用
                 resultCode = minifiedCode;
             } else {
                 // 1. acornを使ってTerserの出力コードをASTに解析
-                const ast = acorn.parse(minifiedCode, opts_ast);
+                const ast = acorn.parse(minifiedCode, ast_opts);
                 
                 // 2. recast.print()でASTからコードを再生成し、行長を制限しながら書き出し
                 const recastCode = recast.print(ast, {
@@ -109,6 +125,46 @@ const acorn = require('acorn');
                     arrowParensAlways: false
                 }).code;
 
+                // recast 後の AST で、リテラルの場所を把握する。
+                const recastedAst = acorn.parse(recastCode, ast_opts);
+                const lits = [ ];
+                recast.visit(recastedAst, {
+                    /**
+                     * 特定のノードタイプに遭遇したときに呼び出されるメソッド
+                     * メソッド名は 'visit' + ノードタイプ名
+                     * @param {NodePath} path - 現在のノードと、その親・兄弟に関する情報を持つオブジェクト
+                     * @returns {any} - 戻り値によって、処理が変わる
+                     */
+                    visitLiteral(path) {
+                        const node = path.node;
+                        if(typeof node.value == 'string' || node.regex != null) {
+                            lits.push({ start: node.start, end: node.end });
+                        }
+                        // ★ 戻り値:
+                        // * `false` または何も返さない: 子ノードの走査を継続（デフォルト）
+                        // * `true`: 現在のノードの子ノードの走査をスキップ
+                        // * `ノードオブジェクト`: 現在のノードを新しいノードに置き換える
+                        // * `null`: 現在のノードを削除する (配列の場合)
+                        return false;
+                    },
+                    /**
+                     * 特定のノードタイプに遭遇したときに呼び出されるメソッド
+                     * メソッド名は 'visit' + ノードタイプ名
+                     * @param {NodePath} path - 現在のノードと、その親・兄弟に関する情報を持つオブジェクト
+                     * @returns {any} - 戻り値によって、処理が変わる
+                     */
+                    visitTemplateLiteral(path) {
+                        const node = path.node;
+                        lits.push({ start: node.start, end: node.end });
+                        // ★ 戻り値:
+                        // * `false` または何も返さない: 子ノードの走査を継続（デフォルト）
+                        // * `true`: 現在のノードの子ノードの走査をスキップ
+                        // * `ノードオブジェクト`: 現在のノードを新しいノードに置き換える
+                        // * `null`: 現在のノードを削除する (配列の場合)
+                        return false;
+                    }
+                });
+
                 /**
                  * Recastの出力で残った不必要なスペースを削除する関数。
                  * 演算子や区切り記号の周りのスペースを除去し、ミニファイ度を維持します。
@@ -118,9 +174,9 @@ const acorn = require('acorn');
                 const removeSpace = s=>{
                     return s.replace(/([\{\}\[\]\(\)"'`])\s([\{\}\[\]\(\)"'`])/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
                         // カンマ/セミコロンと続く文字の間のスペースを除去
-                        .replace(/([,;])\s([\{\}\[\]\(\)\w_!"'`\+\-])/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
+                        .replace(/([,;:=|]{1,3})\s([\{\}\[\]\(\)\w\$_!"'`\+\-])/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
                         // 予約語とカンマ/セミコロンの間のスペースを除去
-                        .replace(/([\{\}\[\]\(\)\w_"'`])\s([,;])/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
+                        .replace(/([\{\}\[\]\(\)\w\$_"'`])\s([,;:=|]{1,3})/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
                         // 括弧とそれに続く文字の間のスペースを除去
                         .replace(/([\{\}\[\]\(\)])\s([\w_!"'\+\-`])/g, (a0, a1, a2)=>a1 == a2 ? a0: `${a1}${a2}`)
                         // 文字と括弧の間のスペースを除去
@@ -138,9 +194,36 @@ const acorn = require('acorn');
                     default:
                         // maxLen に合わせて改行入りで再構成
                         recastCode.split(EOL).forEach(t=>{
+                            let start = processCode.length;
+                            processCode += (t + EOL);
+                            const end = processCode.length;
+                            while(lits.length && lits[0].end < start) {
+                                // 既に消化済みのエリアは情報を削除
+                                lits.shift();
+                            }
+                            let removedCode, lit;
+                            if(lits.length == 0 || end <= lits[0].start) {
+                                // リテラルを含まないコード => 単純にスペース除去
+                                removedCode = removeSpace(t);
+                            } else {
+                                // リテラルを含むコード => リテラルノード部以外のスペース除去
+                                removedCode = '';
+                                for(let i = 0; (i < lits.length) || (start < end); i ++) {
+                                    lit = lits[i];
+                                    if(lit && lit.start < end) {
+                                        // リテラルを含むコード
+                                        // スタートまでは除ける + リテラルの End まで書き、ここを次のスタートにする。
+                                        removedCode += removeSpace(processCode.slice(start, lit.start)).trim();
+                                        removedCode += processCode.slice(lit.start, start = Math.min(lit.end, end));
+                                    } else {
+                                        // 余っている文字
+                                        removedCode += processCode.slice(start, start = end);
+                                    }
+                                }
+                            }
                             // 既に文字が入っている場合、末尾がアルファベットなら予約語の可能性があるためスペースを入れる
-                            resultLine += (/[a-z]$/.test(resultLine) ? ' ': '') + removeSpace(t.trim());
-                            
+                            // リテラルのスペースを削除してしまわないように、スペースを残す。
+                            resultLine += (/[a-z]$/.test(resultLine) ? ' ': '') + removedCode.trim();
                             // 行長が最大長を超えたら強制的に改行
                             if(resultLine.length > opts.maxLen) {
                                 resultCode += resultLine;

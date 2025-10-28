@@ -1,5 +1,5 @@
 /**
- * [ms] test/basic.js
+ * [ms] test/basic_node.js
  * ms の ファンクションテスト
  */
 const env = require('./env.json'); // env.json のパスは適宜修正してください
@@ -40,6 +40,10 @@ describe('CRUD Operations', () => {
             console.log('object =>');
             expect(typeof await ms({ 'input.js': fs.readFileSync(pathTo('./sample/input.js')).toString() }, { outputOriginDirectory: inputsDir, outputMinifyPath: `${outputsDir}/input.min.js`, maxLen: 1000 })).toBe('string');
             console.log('Supported function has verified.');
+        });
+        test('2. Avoid literal-spaces-vanish problem', async ()=>{
+            expect(await ms('console.log("Hello, world!")', { timestamp: false })).toBe('console.log("Hello, world!");');
+            expect(await ms('console.log(`${key} - ${val}`)', { timestamp: false })).toBe('console.log(`${key} - ${val}`);');
         });
 
     });
